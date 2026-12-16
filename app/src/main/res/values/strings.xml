@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Akashvani Malayalam</string>
+    <string name="notification_channel_name">Live Radio Playback</string>
+    <string name="notification_channel_description">Controls for Akashvani Malayalam live radio streaming</string>
+</resources>

@@ -1,0 +1,2 @@
+-keep class com.akashvani.malayalam.** { *; }
+-dontwarn org.jsoup.**
