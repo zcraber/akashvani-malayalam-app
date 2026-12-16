@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
@@ -84,7 +83,7 @@ fun RadioScreen(
     uiState: RadioUiState,
     isDarkTheme: Boolean,
     onStationClick: (Station) -> Unit,
-    onPlayPauseClick: () -> Unit,
+    onPlayClick: () -> Unit,
     onStopClick: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onMuteToggle: () -> Unit,
@@ -196,7 +195,7 @@ fun RadioScreen(
                 playbackState = uiState.playbackState,
                 volume = uiState.volume,
                 isMuted = uiState.isMuted,
-                onPlayPauseClick = onPlayPauseClick,
+                onPlayClick = onPlayClick,
                 onStopClick = onStopClick,
                 onVolumeChange = onVolumeChange,
                 onMuteToggle = onMuteToggle
@@ -416,12 +415,14 @@ private fun GooglePodcastsPlayerBar(
     playbackState: PlaybackState,
     volume: Float,
     isMuted: Boolean,
-    onPlayPauseClick: () -> Unit,
+    onPlayClick: () -> Unit,
     onStopClick: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onMuteToggle: () -> Unit
 ) {
     val effectiveVolume = if (isMuted) 0f else volume
+    val isLiveOrLoading = playbackState == PlaybackState.PLAYING ||
+        playbackState == PlaybackState.LOADING
     val playCorner by animateDpAsState(
         targetValue = if (playbackState == PlaybackState.PLAYING) 26.dp else 16.dp,
         label = "playFabShape"
@@ -480,8 +481,7 @@ private fun GooglePodcastsPlayerBar(
                             PlaybackState.PLAYING -> Color(0xFF22C55E)
                             PlaybackState.LOADING -> MaterialTheme.colorScheme.primary
                             PlaybackState.ERROR -> MaterialTheme.colorScheme.error
-                            PlaybackState.PAUSED, PlaybackState.STOPPED ->
-                                MaterialTheme.colorScheme.outline
+                            PlaybackState.STOPPED -> MaterialTheme.colorScheme.outline
                         }
                         Box(
                             modifier = Modifier
@@ -500,32 +500,35 @@ private fun GooglePodcastsPlayerBar(
                 }
 
                 FilledIconButton(
-                    onClick = onPlayPauseClick,
+                    onClick = onPlayClick,
+                    enabled = !isLiveOrLoading && station != null,
                     shape = RoundedCornerShape(playCorner),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = if (isLiveOrLoading) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                        disabledContentColor = if (isLiveOrLoading) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     ),
                     modifier = Modifier.size(50.dp)
                 ) {
                     if (playbackState == PlaybackState.LOADING) {
                         CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(22.dp)
                         )
                     } else {
                         Icon(
-                            imageVector = if (playbackState == PlaybackState.PLAYING) {
-                                Icons.Rounded.Pause
-                            } else {
-                                Icons.Rounded.PlayArrow
-                            },
-                            contentDescription = if (playbackState == PlaybackState.PLAYING) {
-                                "Pause"
-                            } else {
-                                "Play"
-                            },
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = "Play",
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -533,7 +536,7 @@ private fun GooglePodcastsPlayerBar(
 
                 FilledTonalIconButton(
                     onClick = onStopClick,
-                    enabled = playbackState != PlaybackState.STOPPED,
+                    enabled = isLiveOrLoading || playbackState == PlaybackState.ERROR,
                     modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
@@ -590,7 +593,6 @@ private fun statusLabel(station: Station?, playbackState: PlaybackState): String
     return when (playbackState) {
         PlaybackState.PLAYING -> "Live • $location"
         PlaybackState.LOADING -> "Connecting to live stream..."
-        PlaybackState.PAUSED -> "$location • Paused"
         PlaybackState.ERROR -> "Stream unavailable"
         PlaybackState.STOPPED -> "$location • Ready"
     }

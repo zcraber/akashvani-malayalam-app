@@ -1,13 +1,13 @@
 # Akashvani Malayalam (Android)
 
-Lightweight, minimal Material You Android radio app inspired by Google Podcasts, built with Kotlin, Jetpack Compose, Material 3, and AndroidX Media3 (ExoPlayer).
+Vibe coded lightweight, minimal Material You Android radio app inspired by Google Podcasts, built with Kotlin, Jetpack Compose, Material 3, and AndroidX Media3 (ExoPlayer).
 
 ## Features
 
 - **Material You (Material 3) with Dark Mode Switch**: Uses Android 12+ dynamic colors with an Akashvani royal-blue tonal fallback on Android 8–11, plus a Sun/Moon Material 3 switch in the top app bar.
 - **Google Podcasts-Inspired Layout**: Clean rounded-square station artwork grid (`assets/` logos bundled as drawables) with active equalizer indicators and a docked bottom player bar.
 - **Playback & Volume Controls**:
-  - **Play / Pause** morphing Material 3 button (`MediaSessionService` background playback + notification/lockscreen controls).
+  - **Play** button (`MediaSessionService` background playback + notification/lockscreen controls).
   - **Stop** button to stop playback and release the live HLS buffer.
   - **Mute / Unmute** toggle and **Volume** slider (`0–100%`) with persisted settings.
 - **Automatic Stream URL Updates**:

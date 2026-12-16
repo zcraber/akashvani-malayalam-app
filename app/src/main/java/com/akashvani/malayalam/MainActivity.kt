@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     isDarkTheme = isDark,
                     onStationClick = radioViewModel::onStationSelected,
-                    onPlayPauseClick = radioViewModel::togglePlayPause,
+                    onPlayClick = radioViewModel::playSelected,
                     onStopClick = radioViewModel::stop,
                     onVolumeChange = radioViewModel::setVolume,
                     onMuteToggle = radioViewModel::toggleMute,

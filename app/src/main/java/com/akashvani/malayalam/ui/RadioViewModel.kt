@@ -29,7 +29,6 @@ enum class PlaybackState {
     STOPPED,
     LOADING,
     PLAYING,
-    PAUSED,
     ERROR
 }
 
@@ -125,13 +124,19 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         val currentId = controller.currentMediaItem?.mediaId
         val nextPlayback = when {
             controller.playerError != null -> PlaybackState.ERROR
-            controller.mediaItemCount == 0 || controller.playbackState == Player.STATE_IDLE ->
-                PlaybackState.STOPPED
+            controller.mediaItemCount == 0 ||
+                controller.playbackState == Player.STATE_IDLE ||
+                !controller.playWhenReady -> PlaybackState.STOPPED
             controller.playbackState == Player.STATE_BUFFERING -> PlaybackState.LOADING
-            controller.isPlaying -> PlaybackState.PLAYING
-            controller.playWhenReady && controller.playbackState == Player.STATE_READY ->
+            controller.isPlaying || controller.playbackState == Player.STATE_READY ->
                 PlaybackState.PLAYING
-            else -> PlaybackState.PAUSED
+            else -> PlaybackState.STOPPED
+        }
+
+        if (nextPlayback == PlaybackState.STOPPED && controller.mediaItemCount > 0) {
+            // Release live buffer if playback was halted externally (e.g., headphone unplug).
+            controller.stop()
+            controller.clearMediaItems()
         }
 
         _uiState.update { state ->
@@ -148,19 +153,18 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onStationSelected(station: Station) {
         val currentState = _uiState.value
-        if (currentState.selectedStationId == station.id &&
-            currentState.playbackState == PlaybackState.PLAYING
-        ) {
-            mediaController?.pause()
+        val isSameActive = currentState.selectedStationId == station.id &&
+            (currentState.playbackState == PlaybackState.PLAYING ||
+                currentState.playbackState == PlaybackState.LOADING)
+        if (isSameActive) {
+            stop()
             return
         }
-        if (currentState.selectedStationId == station.id &&
-            currentState.playbackState == PlaybackState.PAUSED &&
-            (mediaController?.mediaItemCount ?: 0) > 0
-        ) {
-            mediaController?.play()
-            return
-        }
+        playStation(station)
+    }
+
+    fun playSelected() {
+        val station = _uiState.value.selectedStation ?: return
         playStation(station)
     }
 
@@ -194,25 +198,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         controller.setMediaItem(mediaItem)
         controller.prepare()
         controller.play()
-    }
-
-    fun togglePlayPause() {
-        val controller = mediaController
-        val state = _uiState.value
-        val station = state.selectedStation ?: return
-
-        when (state.playbackState) {
-            PlaybackState.PLAYING -> controller?.pause()
-            PlaybackState.PAUSED -> {
-                if (controller != null && controller.mediaItemCount > 0) {
-                    controller.play()
-                } else {
-                    playStation(station)
-                }
-            }
-            PlaybackState.STOPPED, PlaybackState.ERROR -> playStation(station)
-            PlaybackState.LOADING -> controller?.pause()
-        }
     }
 
     fun stop() {
