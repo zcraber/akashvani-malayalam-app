@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,8 +82,7 @@ fun RadioScreen(
     uiState: RadioUiState,
     isDarkTheme: Boolean,
     onStationClick: (Station) -> Unit,
-    onPlayClick: () -> Unit,
-    onStopClick: () -> Unit,
+    onPlayStopClick: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onMuteToggle: () -> Unit,
     onThemeToggle: () -> Unit,
@@ -174,6 +172,14 @@ fun RadioScreen(
                         checked = isDarkTheme,
                         onCheckedChange = { onThemeToggle() },
                         modifier = Modifier.padding(end = 12.dp),
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                            checkedIconColor = Color(0xFFF8FAFC),
+                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            uncheckedIconColor = Color(0xFFFFFFFF)
+                        ),
                         thumbContent = {
                             Icon(
                                 imageVector = if (isDarkTheme) {
@@ -182,6 +188,7 @@ fun RadioScreen(
                                     Icons.Rounded.LightMode
                                 },
                                 contentDescription = if (isDarkTheme) "Dark mode on" else "Light mode on",
+                                tint = if (isDarkTheme) Color(0xFFF8FAFC) else Color(0xFFFFFFFF),
                                 modifier = Modifier.size(SwitchDefaults.IconSize)
                             )
                         }
@@ -195,8 +202,7 @@ fun RadioScreen(
                 playbackState = uiState.playbackState,
                 volume = uiState.volume,
                 isMuted = uiState.isMuted,
-                onPlayClick = onPlayClick,
-                onStopClick = onStopClick,
+                onPlayStopClick = onPlayStopClick,
                 onVolumeChange = onVolumeChange,
                 onMuteToggle = onMuteToggle
             )
@@ -257,7 +263,8 @@ fun RadioScreen(
                         isSelected = isSelected,
                         isPlaying = isPlaying,
                         isLoading = isLoading,
-                        onClick = { onStationClick(station) }
+                        onClick = { onStationClick(station) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -271,7 +278,8 @@ private fun StationCard(
     isSelected: Boolean,
     isPlaying: Boolean,
     isLoading: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer
@@ -294,7 +302,8 @@ private fun StationCard(
         shape = RoundedCornerShape(24.dp),
         color = containerColor,
         contentColor = contentColor,
-        border = border
+        border = border,
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.padding(10.dp)
@@ -415,8 +424,7 @@ private fun GooglePodcastsPlayerBar(
     playbackState: PlaybackState,
     volume: Float,
     isMuted: Boolean,
-    onPlayClick: () -> Unit,
-    onStopClick: () -> Unit,
+    onPlayStopClick: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onMuteToggle: () -> Unit
 ) {
@@ -424,7 +432,7 @@ private fun GooglePodcastsPlayerBar(
     val isLiveOrLoading = playbackState == PlaybackState.PLAYING ||
         playbackState == PlaybackState.LOADING
     val playCorner by animateDpAsState(
-        targetValue = if (playbackState == PlaybackState.PLAYING) 26.dp else 16.dp,
+        targetValue = if (isLiveOrLoading) 26.dp else 16.dp,
         label = "playFabShape"
     )
 
@@ -500,49 +508,40 @@ private fun GooglePodcastsPlayerBar(
                 }
 
                 FilledIconButton(
-                    onClick = onPlayClick,
-                    enabled = !isLiveOrLoading && station != null,
+                    onClick = onPlayStopClick,
+                    enabled = station != null,
                     shape = RoundedCornerShape(playCorner),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        disabledContainerColor = if (isLiveOrLoading) {
-                            MaterialTheme.colorScheme.primaryContainer
+                        containerColor = if (isLiveOrLoading) {
+                            MaterialTheme.colorScheme.secondaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
+                            MaterialTheme.colorScheme.primary
                         },
-                        disabledContentColor = if (isLiveOrLoading) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                        contentColor = if (isLiveOrLoading) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.onPrimary
                         }
                     ),
-                    modifier = Modifier.size(50.dp)
+                    modifier = Modifier.size(52.dp)
                 ) {
-                    if (playbackState == PlaybackState.LOADING) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    when (playbackState) {
+                        PlaybackState.LOADING -> CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(22.dp)
                         )
-                    } else {
-                        Icon(
+                        PlaybackState.PLAYING -> Icon(
+                            imageVector = Icons.Rounded.Stop,
+                            contentDescription = "Stop",
+                            modifier = Modifier.size(28.dp)
+                        )
+                        PlaybackState.STOPPED, PlaybackState.ERROR -> Icon(
                             imageVector = Icons.Rounded.PlayArrow,
                             contentDescription = "Play",
                             modifier = Modifier.size(28.dp)
                         )
                     }
-                }
-
-                FilledTonalIconButton(
-                    onClick = onStopClick,
-                    enabled = isLiveOrLoading || playbackState == PlaybackState.ERROR,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Stop,
-                        contentDescription = "Stop"
-                    )
                 }
             }
 

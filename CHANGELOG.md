@@ -2,6 +2,16 @@
 
 All notable changes to **Akashvani Malayalam** are documented in this file.
 
+## [1.0.1] - 2026-12-18
+
+### Added
+- Recently played stations now automatically move to the top of the station grid (most recently played first) and persist across app restarts.
+
+### Changed
+- Merged the Play and Stop controls into a single morphing **Play / Stop** button in the bottom player bar.
+- Improved visibility of the dark mode Moon icon in the theme switch with a light color tint (`#F8FAFC`) against the dark thumb.
+- Bumped app version to `1.0.1` (`versionCode` 2).
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

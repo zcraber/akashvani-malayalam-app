@@ -77,8 +77,13 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val id = mediaItem?.mediaId ?: return
             if (_uiState.value.stations.any { it.id == id }) {
-                repository.setLastStationId(id)
-                _uiState.update { it.copy(selectedStationId = id) }
+                repository.recordPlayedStation(id)
+                _uiState.update { state ->
+                    state.copy(
+                        stations = repository.orderByRecents(state.stations),
+                        selectedStationId = id
+                    )
+                }
             }
         }
 
@@ -163,16 +168,24 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         playStation(station)
     }
 
-    fun playSelected() {
-        val station = _uiState.value.selectedStation ?: return
+    fun togglePlayStop() {
+        val state = _uiState.value
+        if (state.playbackState == PlaybackState.PLAYING ||
+            state.playbackState == PlaybackState.LOADING
+        ) {
+            stop()
+            return
+        }
+        val station = state.selectedStation ?: return
         playStation(station)
     }
 
     fun playStation(station: Station) {
         val controller = mediaController
-        repository.setLastStationId(station.id)
+        repository.recordPlayedStation(station.id)
         _uiState.update {
             it.copy(
+                stations = repository.orderByRecents(it.stations),
                 selectedStationId = station.id,
                 playbackState = PlaybackState.LOADING
             )

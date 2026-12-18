@@ -10,8 +10,7 @@ Lightweight, minimal Material You Android radio app inspired by Google Podcasts,
 - **Material You (Material 3) with Dark Mode Switch**: Uses Android 12+ dynamic colors with an Akashvani royal-blue tonal fallback on Android 8–11, plus a Sun/Moon Material 3 switch in the top app bar.
 - **Google Podcasts-Inspired Layout**: Clean rounded-square station artwork grid (`assets/` logos bundled as drawables) with active equalizer indicators and a docked bottom player bar.
 - **Playback & Volume Controls**:
-  - **Play** button (`MediaSessionService` background playback + notification/lockscreen controls).
-  - **Stop** button to stop playback and release the live HLS buffer.
+  - Single **Play / Stop** morphing button (`MediaSessionService` background playback + notification/lockscreen controls) that starts at the live edge or stops and releases the live HLS buffer.
   - **Mute / Unmute** toggle and **Volume** slider (`0–100%`) with persisted settings.
 - **Automatic Stream URL Updates**:
   - `StreamUrlUpdater` scrapes `https://akashvani.gov.in/radio/live.php` (`var channels` JS map + `<li data-channel>` HTML elements using Jsoup) and updates the 11 curated stations with variant-safe matching.

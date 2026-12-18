@@ -16,19 +16,48 @@ class StationRepository(context: Context) {
     )
 
     fun getStations(): List<Station> {
-        val raw = prefs.getString(KEY_STREAM_OVERRIDES, null) ?: return DefaultStations.all
-        return try {
-            val overrides = JSONObject(raw)
-            DefaultStations.all.map { station ->
-                val item = overrides.optJSONObject(station.id) ?: return@map station
-                val url = item.optString("streamUrl", station.streamUrl).ifBlank { station.streamUrl }
-                val epgId = item.optString("epgId", station.epgId)
-                val epgUrl = item.optString("epgUrl", station.epgUrl)
-                station.copy(streamUrl = url, epgId = epgId, epgUrl = epgUrl)
-            }
-        } catch (_: Exception) {
+        val raw = prefs.getString(KEY_STREAM_OVERRIDES, null)
+        val merged = if (raw == null) {
             DefaultStations.all
+        } else {
+            try {
+                val overrides = JSONObject(raw)
+                DefaultStations.all.map { station ->
+                    val item = overrides.optJSONObject(station.id) ?: return@map station
+                    val url = item.optString("streamUrl", station.streamUrl).ifBlank { station.streamUrl }
+                    val epgId = item.optString("epgId", station.epgId)
+                    val epgUrl = item.optString("epgUrl", station.epgUrl)
+                    station.copy(streamUrl = url, epgId = epgId, epgUrl = epgUrl)
+                }
+            } catch (_: Exception) {
+                DefaultStations.all
+            }
         }
+        return orderByRecents(merged)
+    }
+
+    fun orderByRecents(stations: List<Station>): List<Station> {
+        val recentIds = getRecentStationIds()
+        if (recentIds.isEmpty()) return stations
+        val rank = recentIds.withIndex().associate { (index, id) -> id to index }
+        return stations.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+    }
+
+    fun recordPlayedStation(stationId: String) {
+        val updated = (listOf(stationId) + getRecentStationIds().filterNot { it == stationId })
+        prefs.edit()
+            .putString(KEY_LAST_STATION_ID, stationId)
+            .putString(KEY_RECENT_STATION_IDS, updated.joinToString(","))
+            .apply()
+    }
+
+    private fun getRecentStationIds(): List<String> {
+        val raw = prefs.getString(KEY_RECENT_STATION_IDS, null)
+        if (!raw.isNullOrBlank()) {
+            return raw.split(",").filter { it.isNotBlank() }
+        }
+        val legacyLast = prefs.getString(KEY_LAST_STATION_ID, null)
+        return if (!legacyLast.isNullOrBlank()) listOf(legacyLast) else emptyList()
     }
 
     fun saveUpdatedStations(stations: List<Station>, updatedAtMs: Long = System.currentTimeMillis()) {
@@ -51,7 +80,7 @@ class StationRepository(context: Context) {
         val current = getStations()
         val result = StreamUrlUpdater.fetchAndApply(current)
         saveUpdatedStations(result.stations)
-        return result
+        return result.copy(stations = orderByRecents(result.stations))
     }
 
     fun getLastUpdatedMs(): Long = prefs.getLong(KEY_LAST_UPDATED_MS, 0L)
@@ -93,6 +122,7 @@ class StationRepository(context: Context) {
         const val KEY_STREAM_OVERRIDES = "stream_overrides_json"
         const val KEY_LAST_UPDATED_MS = "last_updated_ms"
         const val KEY_LAST_STATION_ID = "last_station_id"
+        const val KEY_RECENT_STATION_IDS = "recent_station_ids"
         const val KEY_VOLUME = "volume"
         const val KEY_MUTED = "muted"
         const val KEY_THEME = "theme_preference"
