@@ -1,10 +1,14 @@
-name: Android CI
+name: Android CI & Release
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,14 +28,44 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Resolve app version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            APP_VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          fi
+          echo "version=${APP_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "apk_name=akashvani-malayalam-${APP_VERSION}.apk" >> "${GITHUB_OUTPUT}"
+
       - name: Run unit tests
         run: gradle testDebugUnitTest
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Build APK
+        run: |
+          gradle assembleDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/${{ steps.version.outputs.apk_name }}"
 
-      - name: Upload Debug APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: akashvani-malayalam-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.version.outputs.apk_name }}
+          path: dist/${{ steps.version.outputs.apk_name }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          APK_PATH="dist/${{ steps.version.outputs.apk_name }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${APK_PATH}" --clobber
+          else
+            gh release create "${TAG}" "${APK_PATH}" \
+              --title "Akashvani Malayalam ${TAG}" \
+              --notes-file CHANGELOG.md
+          fi

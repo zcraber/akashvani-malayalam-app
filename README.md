@@ -1,6 +1,9 @@
 # Akashvani Malayalam (Android)
 
-Vibe coded lightweight, minimal Material You Android radio app inspired by Google Podcasts, built with Kotlin, Jetpack Compose, Material 3, and AndroidX Media3 (ExoPlayer).
+> [!WARNING]
+> This is a fully vibe-coded app built for personal use using Gemini 4 Hydrogen. Anyone choosing to build, install, or use it does so entirely at their own risk.
+
+Lightweight, minimal Material You Android radio app inspired by Google Podcasts, built with Kotlin, Jetpack Compose, Material 3, and AndroidX Media3 (ExoPlayer).
 
 ## Features
 
@@ -33,3 +36,12 @@ Vibe coded lightweight, minimal Material You Android radio app inspired by Googl
 1. Open this folder in **Android Studio** (JDK 17, Android SDK 35).
 2. Let Gradle sync (`gradle-wrapper.properties` targets Gradle 8.9).
 3. Run on an Android 8.0+ (API 26+) device or emulator, or run unit tests with `./gradlew testDebugUnitTest` (or `gradle testDebugUnitTest`).
+
+## Releases & Changelog
+
+- Pushing a `v*` tag (e.g. `v1.0.0`) or manually triggering the **Android CI & Release** GitHub Actions workflow builds `akashvani-malayalam-{version}.apk` and publishes it to GitHub Releases.
+- See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+## License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
