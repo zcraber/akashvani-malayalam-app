@@ -16,3 +16,4 @@ All notable changes to **Akashvani Malayalam** are documented in this file.
 
 ### Changed
 - Simplified player transport controls to **Play + Stop** only for live radio playback so stopping tears down the live HLS buffer and replaying reconnects cleanly at the live edge.
+- Upgraded build toolchain to Gradle 9.9.4 and Android Gradle Plugin 9.5.0, and enabled GitHub Release publishing on `main`/`master` pushes as well as tag pushes and manual runs.

@@ -34,12 +34,12 @@ Lightweight, minimal Material You Android radio app inspired by Google Podcasts,
 ## Build & Run
 
 1. Open this folder in **Android Studio** (JDK 17, Android SDK 35).
-2. Let Gradle sync (`gradle-wrapper.properties` targets Gradle 8.9).
+2. Let Gradle sync (`gradle-wrapper.properties` targets Gradle 9.9.4).
 3. Run on an Android 8.0+ (API 26+) device or emulator, or run unit tests with `./gradlew testDebugUnitTest` (or `gradle testDebugUnitTest`).
 
 ## Releases & Changelog
 
-- Pushing a `v*` tag (e.g. `v1.0.0`) or manually triggering the **Android CI & Release** GitHub Actions workflow builds `akashvani-malayalam-{version}.apk` and publishes it to GitHub Releases.
+- Pushing to `main`/`master`, pushing a `v*` tag (e.g. `v1.0.0`), or manually triggering the **Android CI & Release** GitHub Actions workflow builds `akashvani-malayalam-{version}.apk` and publishes it to GitHub Releases.
 - See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License
